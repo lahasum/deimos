@@ -59,19 +59,15 @@ nav a[aria-current], nav a:hover, footer a:hover, .scroll-hint:hover, .under:hov
 .hero-frame, .shade, .hero-frame img {
   position: absolute; inset: 0; height: 100%; width: 100%;
 }
-.hero-frame { z-index: -2; --focus: 72%; --reveal: 100%; --glint: 0; }
+.hero-frame { z-index: -2; --focus: 72%; }
 .hero-frame img { object-position: var(--focus) 50%; }
+.hero-art { transform-origin: 79% 47%; }
+.footage { opacity: 0; }
 @media (orientation: landscape) and (max-aspect-ratio: 100/62) {
   .hero-frame {
     height: 62vw; margin-block: auto;
     mask-image: linear-gradient(0deg, transparent, black 12%, black 88%, transparent);
   }
-}
-.footage { clip-path: inset(0 0 0 var(--reveal)); }
-.hero-frame::after {
-  content: ""; position: absolute; left: var(--reveal); top: 0; bottom: 0; width: 1px;
-  background: linear-gradient(transparent, #e0c7ff 24%, white 52%, #d6b6ff 76%, transparent);
-  box-shadow: 0 0 14px 1px #a25fff88; opacity: var(--glint);
 }
 .shade {
   z-index: -1;

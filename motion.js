@@ -32,6 +32,10 @@ function range(value, start, end) {
   return Math.max(0, Math.min(1, (value - start) / (end - start)));
 }
 
+function smoothstep(t) {
+  return t * t * (3 - 2 * t);
+}
+
 // Only draw decoded frames. On a fast scrub, show the nearest available step
 // on the way to the target while prioritizing the requested frame.
 function sequence(target, first, last, posterFrame) {
@@ -99,9 +103,10 @@ function sequence(target, first, last, posterFrame) {
 }
 
 const heroFrame = get('.hero-frame');
+const heroArt = get('.hero-art');
 const nav = get('.nav');
 const footage = get('.footage');
-const standFrame = sequence(get('.hero-art'), 106, 153, 106);
+const standFrame = sequence(heroArt, 106, 153, 106);
 const filmFrame = sequence(footage, 154, 220, 154);
 const engineFrame = sequence(assemblyImage, 1, 105, 40);
 
@@ -131,14 +136,14 @@ function updateOpening(p) {
   intro.inert = bottom.inert = fade === 1;
   shade.style.opacity = 1 - fade;
   const dolly = range(p, 0, .35);
-  // The model and the recording differ slightly in viewpoint. Keep a single
-  // sharp silhouette at each point, including when the viewer stops mid-scrub.
-  const reveal = range(p, .325, .44);
+  // Match the cowl and stand to the camera shot as the render pulls back.
+  const match = smoothstep(dolly);
+  heroArt.style.transform = `scale(${1 + .08 * match}) rotate(${-1.8 * match}deg)`;
   const frame = 154 + Math.round(66 * range(p, .44, 1));
   standFrame(reduced.matches ? null : 106 + Math.round(47 * dolly));
   filmFrame(p > .24 ? frame : null);
-  heroFrame.style.setProperty('--reveal', 100 * (1 - reveal * reveal * (3 - 2 * reveal)) + '%');
-  heroFrame.style.setProperty('--glint', Math.min(1, reveal * 8, (1 - reveal) * 8));
+  // Keep the render opaque underneath so the dissolve never dips to black.
+  footage.style.opacity = smoothstep(range(p, .28, .44));
   note.style.opacity = range(p, .42, .48);
   if (frame !== lastTime) {
     clipTime.textContent = 'Clip ' + ((frame - 154) / 15 + .9).toFixed(2) + ' s';
@@ -157,7 +162,7 @@ function updateOpening(p) {
   } else {
     // Leave the instrument block clear of the title, then center the firing shot.
     const pan = range(p, 0, .28);
-    heroFrame.style.translate = layout.offset * (1 - pan * pan * (3 - 2 * pan)) + 'px 0';
+    heroFrame.style.translate = layout.offset * (1 - smoothstep(pan)) + 'px 0';
     heroFrame.style.removeProperty('--focus');
     note.style.bottom = shade.style.height = shade.style.top = heroFrame.style.height = heroFrame.style.top = '';
   }
@@ -282,7 +287,7 @@ get('.scroll-hint').addEventListener('click', event => {
   const start = performance.now();
   function advance(now) {
     const t = range(now - start, 0, 1350);
-    window.scrollTo(0, from + delta * t * t * (3 - 2 * t));
+    window.scrollTo(0, from + delta * smoothstep(t));
     if (t < 1) ignitionAnimation = requestAnimationFrame(advance);
   }
   ignitionAnimation = requestAnimationFrame(advance);
