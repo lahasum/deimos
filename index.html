@@ -3,151 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09080c">
-  <meta name="description" content="Watch the DEIMOS hot-fire and explore the student-built rotating detonation rocket engine from Purdue Undergraduate Rocket Propulsion Lab.">
+  <meta name="theme-color" content="#050506">
+  <meta name="description" content="Follow Purdue's student-built rotating detonation rocket engine from the machine shop to hot-fire. Watch four camera views and step through the detonation wave.">
   <title>DEIMOS · PURPL RDE Team</title>
-  <link rel="preload" as="font" type="font/ttf" href="assets/ChakraPetch-Bold.ttf" crossorigin>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/hero.webp?v=4">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script src="motion.js?v=5" defer></script>
+  <link rel="preload" as="font" type="font/ttf" href="assets/RobotoMono.ttf" crossorigin>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script src="motion.js?v=7" defer></script>
 </head>
 <body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 3.8 20 12 6.5 20.2Z" stroke-linejoin="round" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zm7 0h3v16h-3z" fill="currentColor"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="step" viewBox="0 0 24 24"><path d="M5 5 15 12 5 19zM19 5v14" stroke-linejoin="round"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </svg>
+  <a class="skip" href="#hot-fire">Skip animation</a>
   <header class="nav">
-    <a class="brand" href="#home" aria-label="PURPL RDE team, back to top"><img src="assets/purpl.webp" alt="PURPL"><span>RDE Team</span></a>
-    <nav aria-label="Chapters">
-      <a href="#hot-fire">Hot-fire</a><a href="#timeline">Timeline</a><a href="#engine">Engine</a><a href="#findings">Findings</a><a href="#team">Team</a>
+    <a class="brand" href="#home" aria-label="PURPL RDE team, back to top"><img src="assets/purpl.webp" width="460" height="146" alt="PURPL"><span>RDE Team</span></a>
+    <button class="menu" aria-controls="chapters" aria-expanded="false">Menu<span></span></button>
+    <nav aria-label="Chapters" id="chapters">
+      <a href="#hot-fire">Hot-fire</a><a href="#timeline">Timeline</a><a href="#engine">Engine</a><a href="#findings">Results</a><a href="#team">Team</a>
     </nav>
+    <a class="lab" href="https://purpl.space/">Visit PURPL <svg><use href="#out"/></svg></a>
     <span class="progress"></span>
   </header>
   <main>
-    <section class="track opening" id="home">
+    <section class="track opening" id="home" aria-label="DEIMOS">
       <div class="stage">
         <div class="hero-frame">
-          <img class="hero-art" alt="DEIMOS on the test stand, with the rectangular ITP block on the horizontal tube and the vertical CTAP transducer behind it" src="assets/hero.webp?v=4" fetchpriority="high">
+          <img class="hero-art" alt="DEIMOS on Biggie-K, with the ITP block on the horizontal tube and the CTAP transducer behind it" src="assets/hero.webp?v=4" fetchpriority="high">
           <img class="footage" alt="" src="assets/sequence/154.webp?v=3" fetchpriority="low">
         </div>
         <div class="shade"></div>
         <div class="intro">
-          <p class="eyebrow">Purdue University <span>·</span> RDE Team</p>
-          <h1>DEIMOS</h1>
-          <p class="summary">A rotating detonation rocket engine.<br>Designed, machined and fired by Purdue students.</p>
-          <div class="actions">
-            <button class="primary play" data-film="front">Watch the hot-fire</button>
-            <a href="#timeline" class="under">Explore timeline <span aria-hidden="true">↘</span></a>
-          </div>
+          <p class="eyebrow">Purdue University <span></span> West Lafayette, IN</p>
+          <h1><span class="sr">DEIMOS</span>
+            <svg class="wordmark" aria-hidden="true" viewBox="0 0 684 100" fill="currentColor">
+              <path fill-rule="evenodd" d="M0 2H62Q114 2 114 49V51Q114 98 62 98H0ZM25 23V77H60Q88 77 88 51V49Q88 23 60 23Z"/>
+              <path d="M130 2H229V22H130ZM130 40H220V59H130ZM130 78H229V98H130ZM247 2H273V98H247ZM295 2H329L364 64 399 2H432V98H407V34L371 98H356L320 34V98H295Z"/>
+              <path fill-rule="evenodd" d="M497 0H522Q570 0 570 49V51Q570 100 522 100H497Q449 100 449 51V49Q449 0 497 0ZM500 21Q475 21 475 48V52Q475 79 500 79H519Q544 79 544 52V48Q544 21 519 21Z"/>
+              <path d="M681 22H618Q608 22 608 30Q608 37 618 38L652 41Q684 43 684 69Q684 98 649 98H583V77H647Q659 77 659 69Q659 62 648 61L614 58Q583 56 583 30Q583 2 618 2H681Z"/>
+            </svg>
+          </h1>
+          <p class="summary">Rotating Detonation Rocket Engine</p>
+          <button class="trailer" data-film="front" aria-label="Watch the hot-fire">
+            <span class="thumb"><img src="assets/burst.webp" alt=""><svg><use href="#play"/></svg></span>
+            <span>Watch the hot-fire<small>Front view &nbsp; / &nbsp; 00:07</small></span>
+          </button>
         </div>
         <div class="bottom">
-          <a class="scroll-hint" href="#hot-fire"><i></i>Scroll to ignition</a>
-          <span>West Lafayette, IN &nbsp; / &nbsp; Fall 2026</span>
+          <a class="scroll-hint" href="#hot-fire"><span><svg><use href="#arrow"/></svg></span>Scroll to ignition</a>
+          <span class="location">Biggie-K test stand &nbsp; / &nbsp; Fall 2026</span>
         </div>
         <div class="scrub-note" aria-hidden="true"><span>Hot-fire &nbsp; / &nbsp; Front view</span><span class="clip-time"></span></div>
       </div>
     </section>
     <section id="hot-fire" class="section films">
-      <div class="split title-row">
-        <div><p class="eyebrow">October – November 2026</p><h2>The hot-fire</h2></div>
-        <p>At Purdue Dairy Farm in West Lafayette, we fired DEIMOS on methane and oxygen. Four camera views capture the plume from dusk into darkness.</p>
+      <div class="title-row">
+        <div><p class="eyebrow">Hot-fire campaign</p><h2>At the test stand</h2></div>
+        <p>We fired DEIMOS on methane and oxygen at Purdue Dairy Farm. Four camera angles show the tests from the nozzle to the full length of the plume.</p>
       </div>
-      <div class="film-grid">
-        <button data-film="front"><img alt="" src="assets/burst.webp"><span class="play">Front view</span></button>
-        <button data-film="ring"><img alt="" src="assets/ring.webp"><span class="play">Nozzle close-up</span></button>
-        <button data-film="dusk"><img alt="" src="assets/dusk.webp"><span class="play">At dusk</span></button>
-        <button data-film="night"><img alt="" src="assets/night.webp"><span class="play">After dark</span></button>
+      <div class="reel">
+        <button class="screen" aria-label="Play front view">
+          <img alt="" src="assets/burst.webp">
+          <span class="play-disc"><svg><use href="#play"/></svg></span>
+          <span class="screen-label">Front view</span>
+        </button>
+        <div class="cameras" aria-label="Camera views" role="group">
+          <button data-film="front" aria-pressed="true"><img alt="" src="assets/burst.webp"><span>Front view</span><small>00:07</small></button>
+          <button data-film="ring" aria-pressed="false"><img alt="" src="assets/ring.webp"><span>Nozzle close-up</span><small>00:07</small></button>
+          <button data-film="dusk" aria-pressed="false"><img alt="" src="assets/dusk.webp" loading="lazy"><span>At dusk</span><small>00:06</small></button>
+          <button data-film="night" aria-pressed="false"><img alt="" src="assets/night.webp" loading="lazy"><span>After dark</span><small>00:07</small></button>
+        </div>
       </div>
     </section>
     <section class="section timeline" id="timeline">
-      <div class="milestones">
-        <p class="eyebrow">Project timeline</p>
-        <h2>From concept to ignition</h2>
-        <article>
-          <p class="date">Aug – Oct 2025</p><h3>The first concept</h3>
-          <p>Could a student team build an engine that sustains a detonation wave around a ring? By October, we had our first DEIMOS concept ready for review.</p>
-          <img src="assets/end.webp" alt="Looking into the annular opening of the finished engine" loading="lazy">
-        </article>
-        <article>
-          <p class="date">Mar – Apr 2026</p><h3>Design reviews</h3>
-          <p>We took DEIMOS through preliminary and critical design reviews and presented our injector research at the AIAA Region III Student Conference.</p>
-          <a class="under" href="https://doi.org/10.2514/6.2026-116353">Read the design paper ↗</a>
-          <img src="assets/studio.webp" alt="DEIMOS with its central aerospike and copper cowl" loading="lazy">
-        </article>
-        <article>
-          <p class="date">Sep – Oct 2026</p><h3>In the machine shop</h3>
-          <p>At Purdue’s Bechtel Innovation and Design Center, we machined the injector and manifold from stainless steel and turned the pointed aerospike from copper.</p>
-          <img src="assets/lathe.webp" alt="Copper aerospike on the lathe" loading="lazy">
-        </article>
-        <article>
-          <p class="date">Oct – Nov 2026</p><h3>Out in the field</h3>
-          <p>We mounted DEIMOS horizontally on PURPL’s test stand. A high-speed camera looked straight into the chamber to see how the waves moved.</p>
-          <img src="assets/crew.webp" alt="The RDE team setting up the high-speed camera" loading="lazy">
-        </article>
+      <div class="title-row">
+        <div><p class="eyebrow">Project timeline</p><h2>Building DEIMOS</h2></div>
+        <a class="link" href="https://doi.org/10.2514/6.2026-116353">Read the design paper <svg><use href="#out"/></svg></a>
       </div>
-      <div class="timeline-photos" aria-hidden="true"></div>
+      <div class="history">
+        <div class="timeline-photos" aria-hidden="true"></div>
+        <div class="milestones">
+          <article>
+            <p class="date">Aug – Oct 2025</p><h3>The first concept</h3>
+            <p>Our goal was to keep a detonation wave circling a ring-shaped chamber. By October, we had the first DEIMOS design ready for review.</p>
+            <figure><img src="assets/end.webp" width="1360" height="1360" alt="Annular opening of the finished engine" loading="lazy"><figcaption>Looking into the chamber <time>20 Oct 2026</time></figcaption></figure>
+          </article>
+          <article>
+            <p class="date">Mar – Apr 2026</p><h3>Design reviews</h3>
+            <p>We took DEIMOS through preliminary and critical design reviews and presented our injector research at the AIAA Region III Student Conference.</p>
+            <figure><img src="assets/studio.webp" width="1700" height="1133" alt="The completed engine with its copper cowl and central aerospike" loading="lazy"><figcaption>The assembled engine <time>20 Oct 2026</time></figcaption></figure>
+          </article>
+          <article>
+            <p class="date">Sep – Oct 2026</p><h3>In the machine shop</h3>
+            <p>At Purdue’s Bechtel Innovation and Design Center, we machined the injector and manifold from stainless steel and turned the aerospike from copper.</p>
+            <figure><img src="assets/lathe.webp" width="765" height="1360" alt="Copper aerospike on the lathe" loading="lazy"><figcaption>Turning the aerospike <time>24 Sep 2026</time></figcaption></figure>
+          </article>
+          <article>
+            <p class="date">Oct – Nov 2026</p><h3>Out in the field</h3>
+            <p>We mounted the engine horizontally on Biggie-K, PURPL’s test stand. We aimed a high-speed camera straight into the chamber to see which way the waves traveled.</p>
+            <figure><img src="assets/crew.webp" width="1700" height="1133" alt="Students aligning the high-speed camera in the field" loading="lazy"><figcaption>Setting up the camera <time>31 Oct 2026</time></figcaption></figure>
+          </article>
+        </div>
+      </div>
     </section>
-    <section id="engine" class="track assembly">
+    <section id="engine" class="track assembly" aria-label="Engine views">
       <span id="exploded" aria-hidden="true"></span>
       <span id="cutaway" aria-hidden="true"></span>
       <div class="stage">
-        <div class="assembly-title"><p class="eyebrow">Engine assembly</p><h2>Inside DEIMOS</h2></div>
-        <a href="#cutaway" class="under view-jump">Cross section ↓</a>
+        <div class="assembly-title">
+          <div><p class="eyebrow">Engine assembly</p><h2>Inside DEIMOS</h2></div>
+          <div class="views" aria-label="Select a view" role="group"><a href="#engine">Assembled</a><a href="#exploded">Exploded</a><a href="#cutaway">Cross section</a></div>
+        </div>
         <div class="exploder">
-          <img src="assets/sequence/40.webp?v=3" width="1536" height="864" alt="DEIMOS assembly showing the manifold, injector, copper cowl and aerospike">
+          <img src="assets/sequence/40.webp?v=3" width="1536" height="864" loading="lazy" alt="DEIMOS assembly showing the manifold, injector, copper cowl and aerospike">
           <div class="labels"><span>Manifold</span><span>Injector</span><span>Copper cowl</span><span>Aerospike</span></div>
           <div class="section-labels" aria-hidden="true">
             <svg viewBox="0 0 1248 702" fill="none" stroke="currentColor">
-              <path d="M208 186 H282 L335 239 H400 M208 516 H294 L348 462 H532
-                       M1035 186 H873 L819 240 H668 M1035 516 H923 L773 366 H747"/>
-              <g fill="currentColor" stroke="none">
-                <circle cx="400" cy="239" r="5"/><circle cx="532" cy="462" r="5"/>
-                <circle cx="668" cy="240" r="5"/><circle cx="747" cy="366" r="5"/>
-              </g>
+              <path d="M208 186 H282 L335 239 H400 M208 516 H294 L348 462 H532 M1035 186 H873 L819 240 H668 M1035 516 H923 L773 366 H747"/>
+              <g fill="currentColor"><circle cx="400" cy="239" r="5"/><circle cx="532" cy="462" r="5"/><circle cx="668" cy="240" r="5"/><circle cx="747" cy="366" r="5"/></g>
             </svg>
             <span>Manifold</span><span>Injector</span><span>Chamber</span><span>Aerospike</span>
           </div>
         </div>
-        <p class="engine-note">The chamber forms a ring around the center body. That’s where the detonation wave travels.</p>
+        <p class="engine-note">The detonation wave travels around the narrow gap between the copper cowl and the center body.</p>
       </div>
     </section>
     <section class="section findings" id="findings">
-      <div class="split">
-        <div class="wave-view">
-          <video src="assets/waves.mp4" poster="assets/wave.webp" muted playsinline loop preload="metadata" aria-label="Slowed high-speed footage of a bright detonation wave traveling around the annulus"></video>
-          <div class="wave-buttons">
-            <button id="toggle">Play</button>
-            <button id="previous" aria-label="Previous frame">←</button>
-            <button id="next" aria-label="Next frame">→</button>
-          </div>
-          <p class="caption">Aft view · Recorded at 233,333 fps</p>
-        </div>
-        <div>
-          <p class="eyebrow">Test results</p>
-          <h2>What rotates?</h2>
-          <p>The metal stays still. Follow the bright arc around the chamber in this slowed footage. It shows the detonation wave traveling around the ring.</p>
-          <p>We saw stable rotating detonation in every test with usable footage. Some runs showed multiple waves traveling in opposite directions.</p>
-          <p>In five tests, the camera and pressure probe agreed within <strong>0.52%</strong> on the frequency of a single wave.</p>
+      <div class="results-copy">
+        <p class="eyebrow">Test results</p>
+        <h2>Following the wave</h2>
+        <p>A pressure probe told us how often a wave passed. With a camera looking into the chamber, we could count the waves and track their direction.</p>
+        <p>Every test with usable data showed stable rotating detonation. In some runs, waves traveled in opposite directions at the same time.</p>
+        <p>In five single-wave comparisons, the camera and the pressure probe agreed on frequency to within <strong>0.52%</strong>.</p>
+      </div>
+      <div class="wave-view">
+        <div class="wave-caption"><span>Phantom TMX-7510</span><span>233,333 fps</span></div>
+        <video src="assets/waves.mp4" poster="assets/wave.webp" muted playsinline loop preload="none" aria-label="Slowed high-speed footage of a detonation wave moving around the ring"></video>
+        <div class="wave-buttons">
+          <button id="previous" aria-label="Previous frame"><svg><use href="#step"/></svg></button>
+          <button id="toggle" aria-label="Play"><svg><use href="#play"/></svg></button>
+          <button id="next" aria-label="Next frame"><svg><use href="#step"/></svg></button>
+          <input type="range" value="0" min="0" max="150" step="1" aria-label="High-speed video frame">
+          <output aria-live="off">001 / 151</output>
         </div>
       </div>
     </section>
     <section class="section future">
-      <div class="split title-row">
-        <div><p class="eyebrow">Next for the team</p><h2>A cooled DEIMOS</h2></div>
-        <p>The first DEIMOS absorbed heat in its metal walls. After the campaign the aerospike tip had rounded. We’re working toward active cooling so we can fire for longer and study how the waves evolve.</p>
+      <div class="title-row">
+        <div><p class="eyebrow">After the campaign</p><h2>A cooled DEIMOS</h2></div>
+        <p>We could still see machining marks on the chamber walls, but the tip of the copper aerospike had rounded off. We’re working on active cooling to extend firing time.</p>
       </div>
       <div class="comparison">
-        <figure><img src="assets/lamp.webp" loading="lazy" alt="Sharp copper aerospike on the bench"><figcaption>Before firing</figcaption></figure>
-        <figure><img src="assets/wear.webp" loading="lazy" alt="Heat-discolored aerospike with a rounded tip"><figcaption>After firing</figcaption></figure>
+        <figure><img src="assets/lamp.webp" width="1700" height="1133" loading="lazy" alt="Sharp copper aerospike on the bench"><figcaption>Before firing <time>20 Oct 2026</time></figcaption></figure>
+        <figure><img src="assets/wear.webp" width="1700" height="1133" loading="lazy" alt="Heat-discolored aerospike with a rounded tip"><figcaption>After firing <time>02 Nov 2026</time></figcaption></figure>
       </div>
     </section>
     <section class="team" id="team">
       <img src="assets/team-night.png" width="1448" height="1086" alt="The PURPL RDE team gathered around the DEIMOS test stand at night" loading="lazy">
       <div><p class="eyebrow">Purdue University</p><h2>The RDE team</h2>
-        <p>DEIMOS is a student project at the Purdue Undergraduate Rocket Propulsion Lab.</p>
-        <a class="under" href="https://purpl.space/">Meet PURPL ↗</a>
+        <p>We’re the students who designed, machined and fired DEIMOS at the Purdue Undergraduate Rocket Propulsion Laboratory.</p>
+        <a class="link" href="https://purpl.space/">Meet PURPL <svg><use href="#out"/></svg></a>
       </div>
     </section>
   </main>
-  <footer><a class="brand" href="#home"><img src="assets/purpl.webp" alt="PURPL"><span>RDE Team</span></a><a href="#home">Back to top ↑</a></footer>
+  <footer><a class="brand" href="#home"><img src="assets/purpl.webp" width="460" height="146" alt="PURPL"><span>RDE Team</span></a><a href="#home">Back to top <svg><use href="#arrow"/></svg></a></footer>
   <dialog aria-labelledby="film-title">
-    <form method="dialog"><h3 id="film-title">Hot-fire</h3><button value="close" aria-label="Close player" autofocus>×</button></form>
+    <form method="dialog"><h3 id="film-title">Hot-fire</h3><button value="close" aria-label="Close player" autofocus><svg><use href="#cross"/></svg></button></form>
     <video id="player" controls playsinline preload="none"></video>
     <div class="film-picker" aria-label="Select a clip">
       <button data-film="front">Front view</button><button data-film="ring">Nozzle close-up</button>
