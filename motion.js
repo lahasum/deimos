@@ -38,7 +38,7 @@ function smoothstep(t) {
 
 // Only draw decoded frames. On a fast scrub, show the nearest available step
 // on the way to the target while prioritizing the requested frame.
-function sequence(target, first, last, posterFrame) {
+function sequence(target, first, last, posterFrame, version = 3) {
   const cache = new Map();
   const pending = new Set();
   const poster = target.getAttribute('src');
@@ -61,7 +61,7 @@ function sequence(target, first, last, posterFrame) {
       if (cache.has(n) || pending.has(n) || n === posterFrame) continue;
       const frame = new Image();
       pending.add(n);
-      frame.src = 'assets/sequence/' + n + '.webp?v=3';
+      frame.src = `assets/sequence/${n}.webp?v=${version}`;
       frame.decode().then(() => {
         if (wanted == null) return;
         cache.set(n, frame);
@@ -106,7 +106,7 @@ const heroFrame = get('.hero-frame');
 const heroArt = get('.hero-art');
 const nav = get('.nav');
 const footage = get('.footage');
-const standFrame = sequence(heroArt, 106, 153, 106);
+const standFrame = sequence(heroArt, 106, 153, 106, 4);
 const filmFrame = sequence(footage, 154, 220, 154);
 const engineFrame = sequence(assemblyImage, 1, 105, 40);
 
