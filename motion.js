@@ -168,7 +168,7 @@ function measure() {
   }
   const rotated = layout && layout.portrait !== portrait.matches;
   openingPose = enginePose = undefined;
-  const introHeight = Math.min(height * .61, width * .98, Math.max(width * 9 / 16, room * 1.16));
+  const introHeight = Math.min(height * .61, width * .98, room * 1.16);
   const filmHeight = Math.min(height * .63, width * .94);
   const fieldHeight = Math.min(height, width * .62);
   const crop = Math.max(0, fieldHeight * 16 / 9 - width);
@@ -302,8 +302,10 @@ function update(time) {
     }
   }
   const active = chapters.filter(({section}) => section.getBoundingClientRect().top < height * .48).pop();
+  // Keep the active story aligned with its photo, including on tall tablets.
+  const focusLine = Math.min(height * .56, layout.bar + layout.stageHeight * .05 + photoStack.offsetHeight / 2);
   const photo = !mobile.matches && !reduced.matches
-    ? Math.max(0, milestones.filter(a => a.getBoundingClientRect().top < height * .56).length - 1) : -1;
+    ? Math.max(0, milestones.filter(a => a.getBoundingClientRect().top < focusLine).length - 1) : -1;
   nav.classList.toggle('scrolled', scroll > 32);
   progress.style.transform = 'scaleX(' + range(scroll, 0, total) + ')';
   if (activeChapter !== active) {

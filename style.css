@@ -151,21 +151,21 @@ dialog video {aspect-ratio:16/9;background:#000;max-height:calc(94svh - 145px);o
 .history {display:grid;grid-template-columns:52% 1fr;gap:9vw}
 body:not(.motion) .history {grid-template-columns:1fr}
 body:not(.motion) .milestones {display:grid;grid-template-columns:1fr 1fr;gap:5vw}
-body:not(.motion) article img {aspect-ratio:1.5}
 .timeline-photos {display:none}
-.motion .timeline-photos {display:block;position:sticky;top:calc(var(--bar) + 5svh);height:min(70svh,43vw,755px)}
-.timeline-photos figure {position:absolute;inset:0;opacity:0;transition:opacity .55s var(--ease);overflow:hidden}
+.motion .timeline-photos {display:grid;position:sticky;top:calc(var(--bar) + 5svh);align-self:start;width:min(100%,102svh)}
+.timeline-photos figure {grid-area:1/1;min-width:0;opacity:0;transition:opacity .55s var(--ease);overflow:hidden}
 .timeline-photos figure.current {opacity:1}
-.timeline-photos img {height:calc(100% - 37px);transform:scale(1.025);transition:transform 1.1s var(--ease)}
+.timeline-photos img,article img {aspect-ratio:3/2}
+.timeline-photos img {transform:scale(1.025);transition:transform 1.1s var(--ease)}
 .timeline-photos figure.current img {transform:none}
-.timeline-photos figure:nth-child(2) img {object-position:59% 50%}
+.cowl-photo {object-position:50% 44%}
+.stand-photo {object-position:65% 50%}
 article {padding:clamp(30px,3vw,52px) 0 clamp(50px,7svh,105px);border-top:1px solid var(--rule);position:relative}
 article::before {content:"";height:1px;position:absolute;inset:-1px 0 auto;background:var(--gold);transform-origin:left;transform:scaleX(0);transition:transform .65s var(--ease)}
 article.current::before {transform:scaleX(1)}
 .date {color:var(--gold)}
 article h3 {margin:19px 0 17px}
 article figure {margin:26px 0 0}
-article img {max-height:58svh}
 .motion article figure {display:none}
 article:last-child {padding-bottom:0}
 figcaption {margin-top:14px;font-size:clamp(13px,1.04vw,19px);color:#d6d5db;gap:12px}
@@ -244,7 +244,7 @@ footer a:last-child svg {transform:rotate(-90deg)}
 @media (orientation:portrait) {
   .hero-frame,.shade {height:50%;top:var(--bar);--focus:85%}
   .hero-frame {mask-image:linear-gradient(0deg,transparent,black 14%,black 88%,transparent)}
-  .intro {top:auto;bottom:14%;transform:none;width:min(86vw,61svh)}
+  .intro {top:auto;bottom:14%;transform:none;width:min(86vw,54svh)}
   .shade {background:linear-gradient(transparent 66%,black)}
   .location {display:none}
   .summary {margin-top:14px;font-size:clamp(18px,4vw,28px)}
@@ -293,6 +293,8 @@ footer a:last-child svg {transform:rotate(-90deg)}
   .film-picker button {font-size:clamp(11px,3vw,14px)}
   .motion .timeline-photos {display:none}
   .motion article figure {display:block}
+  article .stand-photo {aspect-ratio:16/9}
+  article .cowl-photo {aspect-ratio:5/4}
   .assembly-title {align-items:flex-start;flex-direction:column;top:calc(var(--bar) + 6svh)}
   .views {gap:6vw}
   .views a {font-size:14px}
@@ -314,7 +316,7 @@ footer a:last-child svg {transform:rotate(-90deg)}
 }
 @media (orientation:landscape) and (max-height:630px) {
   :root {--bar:48px}
-  .intro {top:48%;transform:translateY(-44%)}
+  .intro {top:48%;transform:translateY(-44%);width:min(37.6vw,90svh)}
   .intro .eyebrow {font-size:9px;letter-spacing:.035em;gap:9px;margin-bottom:13px}
   .intro .eyebrow span {width:18px}
   .summary {font-size:clamp(14px,2.25vw,20px);margin-top:10px}
