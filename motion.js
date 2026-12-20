@@ -34,196 +34,218 @@ function smoothstep(t) {
   return t * t * (3 - 2 * t);
 }
 
-// Keep a short decoded window and a few widely spaced frames for fast jumps.
-// The poster is already in the page and doubles as a fallback when reversing.
-function sequence(target, first, last, posterFrame, version = 3) {
-  const poster = target.getAttribute('src');
-  const connection = navigator.connection;
-  const saveData = connection?.saveData || connection?.effectiveType?.includes('2g');
-  const compact = mobile.matches || navigator.deviceMemory <= 4 || connection?.effectiveType === '3g';
-  const limit = saveData ? 2 : 5;
-  const ahead = compact ? 4 : 6;
-  const steps = compact ? 3 : 6;
-  const anchors = Array.from({length: steps + 1}, (_, k) => first + Math.round(k * (last - first) / steps));
-  const cache = new Map();
-  const pending = new Map();
-  let wanted;
-  let displayed = posterFrame;
-  let queue = [];
-  let draw = 0;
-  let retried = false;
-
-  function paint() {
-    if (wanted == null || displayed === wanted) return;
-    // An older decode may finish last. Never move away from or past the target.
-    let next = displayed;
-    for (const n of [posterFrame, ...cache.keys()]) {
-      if ((next < n && n <= wanted) || (next > n && n >= wanted)) next = n;
-    }
-    if (next === displayed) return;
-    target.src = next === posterFrame ? poster : cache.get(next).src;
-    displayed = next;
-  }
-
-  async function load(n) {
-    const frame = new Image();
-    pending.set(n, frame);
-    frame.fetchPriority = n === wanted ? 'high' : 'low';
-    frame.src = `assets/sequence/${n}.webp?v=${version}`;
-    try {
-      await frame.decode();
-      if (pending.get(n) !== frame) return;
-      cache.set(n, frame);
-      if (!draw && displayed !== wanted) {
-        draw = requestAnimationFrame(() => { draw = 0; paint(); });
-      }
-    } catch {
-      if (pending.get(n) === frame && n === wanted && !retried) {
-        retried = true;
-        queue.unshift(n);
-      }
-    } finally {
-      if (pending.get(n) === frame) {
-        pending.delete(n);
-        fill();
-      }
-    }
-  }
-
-  function fill() {
-    // Leave a request slot available for a sudden change in scroll position.
-    while (queue.length && pending.size < (queue[0] === wanted ? limit : limit - 1)) {
-      load(queue.shift());
-    }
-  }
-
-  return n => {
-    if (n === wanted) return;
-    const delta = n - (wanted ?? n);
-    wanted = n;
-    retried = false;
-    if (n === null) {
-      cancelAnimationFrame(draw);
-      draw = 0;
-      queue = [];
-      cache.clear();
-      for (const frame of pending.values()) frame.removeAttribute('src');
-      pending.clear();
-      if (displayed !== posterFrame) target.src = poster;
-      displayed = posterFrame;
-      return;
-    }
-    paint();
-    const plan = new Set([n]);
-    if (!saveData && !reduced.matches) {
-      const direction = n === last || (delta < 0 && n !== first) ? -1 : 1;
-      plan.add(n + direction);
-      plan.add(n + ahead * direction);
-      // Prime both thirds on entry so a flick can advance even on a cold cache.
-      if (n === first || n === last) {
-        plan.add(anchors[steps / 3]);
-        plan.add(anchors[2 * steps / 3]);
-      }
-      for (let k = 1; k <= ahead; k++) {
-        plan.add(n + direction * k);
-        if (k <= 2) plan.add(n - direction * k);
-      }
-      for (const key of anchors) plan.add(key);
-    }
-    for (const key of cache.keys()) if (!plan.has(key)) cache.delete(key);
-    for (const [key, frame] of pending) {
-      if (key === n) frame.fetchPriority = 'high';
-      if (!plan.has(key) && Math.abs(delta) > ahead) {
-        pending.delete(key);
-        frame.removeAttribute('src');
-      }
-    }
-    queue = [...plan].filter(i => i >= first && i <= last && i !== posterFrame && !cache.has(i) && !pending.has(i));
-    fill();
-  };
-}
-
+// Each shot is one silent, short-GOP H.264 clip. Keep its compressed bytes
+// locally so a scrub never triggers a range request or a frame download.
+const network = navigator.connection;
+const saveData = network?.saveData || network?.effectiveType?.includes('2g');
+const compact = mobile.matches || navigator.deviceMemory <= 4 || network?.effectiveType === '3g';
 const heroFrame = get('.hero-frame');
 const heroArt = get('.hero-art');
+const engineArt = get('.engine-art');
+// The non-scripted page shows the exploded diagram. Start the scroll version
+// assembled so the lazy poster and the first decoded frame agree.
+if (!reduced.matches) assemblyImage.src = 'assets/sequence/1.webp?v=3';
 const nav = get('.nav');
 const footage = get('.footage');
-const standFrame = sequence(heroArt, 106, 153, 106, 4);
-const filmFrame = sequence(footage, 154, 220, 154);
-const engineFrame = sequence(assemblyImage, 1, 105, 40);
+const fps = 30;
+
+function shot(layer, file, start, frames, onDisplay) {
+  const still = layer.querySelector('img');
+  const source = 'assets/motion/' + file + '.mp4';
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.setAttribute('aria-hidden', 'true');
+  video.disablePictureInPicture = true;
+  layer.append(video);
+
+  // Match the High profile and level encoded in each clip's AVC header.
+  const level = file.endsWith('-768') ? '1E' : file.endsWith('-1344') ? '20' : '1F';
+  let url = location.protocol === 'file:' ? source : null;
+  let fetching = false, failed = !video.canPlayType('video/mp4; codecs="avc1.6400' + level + '"');
+  let target = null, seeking = null, shown = null, release;
+  function warm() {
+    if (failed || reduced.matches || saveData) return;
+    if (release) { clearTimeout(release); release = 0; }
+    if (fetching || video.hasAttribute('src')) return;
+    if (url) {
+      video.src = url;
+      return;
+    }
+    fetching = true;
+    fetch(source, {priority:layer === heroArt ? 'high' : 'low'})
+      .then(response => {
+        if (!response.ok) throw new Error(response.statusText);
+        return response.blob();
+      })
+      .then(blob => {
+        url = URL.createObjectURL(blob);
+        fetching = false;
+        if (!reduced.matches && !release) video.src = url;
+      })
+      .catch(() => {
+        fetching = false;
+        failed = true;
+        if (target !== null) poster();
+      });
+  }
+  function display(frame) {
+    if (frame === shown) return;
+    shown = frame;
+    onDisplay?.(frame);
+  }
+  function poster() {
+    layer.classList.remove('ready');
+    if (layer === heroArt) return;
+    // The three landmark views stay usable even without a video decoder.
+    const key = layer === engineArt ? (target >= 90 ? 105 : target >= 58 ? 73 : target >= 21 ? 40 : 1)
+      : target >= 106 ? 220 : target >= 10 ? 178 : 154;
+    const src = 'assets/sequence/' + key + '.webp?v=3';
+    if (still.getAttribute('src') !== src) still.src = src;
+    if (still.complete && still.naturalWidth) display(key);
+  }
+  if (layer !== heroArt) still.addEventListener('load', () => {
+    if (!layer.classList.contains('ready')) {
+      const match = still.currentSrc.match(/\/(\d+)\.webp/);
+      if (match) display(Number(match[1]));
+    }
+  });
+  function seek() {
+    if (target === null || failed || reduced.matches || video.readyState < 1 || seeking !== null) return;
+    if (layer === heroArt && target === 0) return;
+    // One in-flight seek, with only the latest pointer/scroll position queued.
+    // An interior sample avoids rounding into the preceding frame at boundaries.
+    if (shown === start + target && layer.classList.contains('ready')) return;
+    seeking = target;
+    video.currentTime = (target + .25) / fps;
+  }
+  video.addEventListener('loadedmetadata', seek);
+  video.addEventListener('seeked', () => {
+    const frame = seeking;
+    seeking = null;
+    if (frame === null || target === null || reduced.matches || (layer === heroArt && target === 0)) return;
+    layer.classList.add('ready');
+    display(start + frame);
+    seek();
+  });
+  video.addEventListener('error', () => {
+    failed = true;
+    if (target !== null) poster();
+  });
+  function show(index) {
+    const next = Math.max(0, Math.min(frames - 1, index));
+    if (target === next) return;
+    target = next;
+    if (failed || saveData || reduced.matches) return poster();
+    warm();
+    if (layer === heroArt && target === 0) {
+      layer.classList.remove('ready');
+      shown = null;
+      return;
+    }
+    if (!layer.classList.contains('ready') && video.readyState < 2) poster();
+    seek();
+  }
+  function sleep() {
+    if (release) return;
+    target = null;
+    shown = null;
+    if (!fetching && !video.hasAttribute('src')) return;
+    release = setTimeout(() => {
+      if (video.hasAttribute('src')) {
+        video.removeAttribute('src');
+        video.load();
+      }
+      shown = seeking = null;
+      layer.classList.remove('ready');
+      // Keep the small Blob URL for the lifetime of this page, drop the decoder.
+    }, 2500);
+  }
+  return {show, warm, sleep};
+}
+
+const stand = shot(heroArt, compact ? 'stand-864' : 'stand-1344', 106, 48);
+const fire = shot(footage, compact ? 'fire-768' : 'fire-1152', 0, 133, frame => {
+  const index = frame >= 154 ? (frame - 154) * 2 : frame;
+  clipTime.textContent = 'Clip  ' + (index / fps + .9).toFixed(2) + ' s';
+});
+let engineShown;
+const engine = shot(engineArt, compact ? 'engine-768' : 'engine-1152', 1, 105, frame => {
+  engineShown = frame;
+  alignCallouts();
+});
 
 let layout;
 let pinned;
 function measure() {
   const height = opening.firstElementChild.offsetHeight;
   const width = opening.clientWidth;
-  const top = nav.offsetHeight;
-  const room = intro.offsetTop - top;
-  const engineHeight = assemblyStage.offsetHeight;
-  // The mobile address bar resizes the viewport without changing either stage.
-  if (layout && layout.width === width && layout.stageHeight === height &&
-      layout.engineHeight === engineHeight && layout.room === room && layout.bar === top &&
-      layout.reduced === reduced.matches && layout.portrait === portrait.matches) {
-    schedule();
-    return;
-  }
+  const bar = nav.offsetHeight;
+  const room = intro.offsetTop - bar;
   const rotated = layout && layout.portrait !== portrait.matches;
-  openingPose = enginePose = undefined;
-  const introHeight = Math.min(height * .61, width * .98, room * 1.16);
+  const changed = !layout || rotated || layout.width !== width || layout.stageHeight !== height ||
+    layout.room !== room || layout.bar !== bar || layout.reduced !== reduced.matches;
+  const introHeight = Math.max(1, Math.min(height * .61, width * .98, room * 1.16));
   const filmHeight = Math.min(height * .63, width * .94);
-  const fieldHeight = Math.min(height, width * .62);
-  const crop = Math.max(0, fieldHeight * 16 / 9 - width);
+  const baseHeight = Math.min(introHeight, filmHeight);
+  const baseWidth = Math.max(width, baseHeight * 16 / 9);
+  const crop = Math.max(0, Math.min(height, width * .62) * 16 / 9 - width);
+  const top = bar + Math.max(0, (room - introHeight) * .55);
+  const filmTop = (height - filmHeight) / 2;
+  // All layout reads happen here. Sticky stage playback only needs scrollY.
+  const pageTop = el => el.getBoundingClientRect().top + scrollY;
   layout = {
-    introHeight, filmHeight, stageHeight: height, engineHeight, width, room, bar: top,
-    reduced: reduced.matches, portrait: portrait.matches,
-    offset: width * .086 + crop * .327,
-    top: top + Math.max(0, (room - introHeight) * .55),
-    filmTop: (height - filmHeight) / 2
+    introHeight, filmHeight, stageHeight:height, width, room, bar, top, filmTop, baseHeight, baseWidth,
+    reduced:reduced.matches, portrait:portrait.matches, offset:width * .086 + crop * .327,
+    total:document.documentElement.scrollHeight, photoMiddle:bar + height * .05 + photoStack.offsetHeight / 2,
+    chapters:chapters.map(({section}) => pageTop(section)), photos:milestones.map(pageTop),
+    openingTop:pageTop(opening), openingTravel:opening.offsetHeight - height,
+    engineTop:pageTop(assembly), engineTravel:assembly.offsetHeight - assemblyStage.offsetHeight
   };
-  if (rotated && pinned && !reduced.matches) {
-    const {track, fraction} = pinned;
-    const travel = track.offsetHeight - (track === opening ? height : engineHeight);
-    window.scrollTo({top: track.offsetTop + travel * fraction, behavior:'instant'});
+  if (changed) {
+    openingPose = enginePose = undefined;
+    heroFrame.style.translate = heroFrame.style.transform = '';
+    heroFrame.style.width = layout.portrait ? baseWidth + 'px' : '';
+    heroFrame.style.height = layout.portrait ? baseHeight + 'px' : '';
+    heroFrame.style.top = shade.style.top = layout.portrait ? top + 'px' : '';
+    shade.style.height = layout.portrait ? introHeight + 'px' : '';
+    note.style.bottom = layout.portrait ? Math.max(18, filmTop - 42) + 'px' : '';
+  }
+  if (rotated && pinned && !layout.reduced) {
+    const { track, fraction } = pinned;
+    const destination = track === opening ? layout.openingTop + layout.openingTravel * fraction
+      : layout.engineTop + layout.engineTravel * fraction;
+    window.scrollTo({top:destination, behavior:'instant'});
   }
   schedule();
 }
-function syncClipTime() {
-  const match = footage.currentSrc.match(/\/(\d+)\.webp/);
-  if (match) clipTime.textContent = 'Clip  ' + ((Number(match[1]) - 154) / 15 + .9).toFixed(2) + ' s';
-}
-footage.addEventListener('load', syncClipTime);
-if (footage.complete) syncClipTime();
 function updateOpening(p) {
   const fade = smoothstep(range(p, .015, .19));
-  intro.style.opacity = bottom.style.opacity = 1 - fade;
+  intro.style.opacity = bottom.style.opacity = shade.style.opacity = 1 - fade;
   intro.style.translate = '0 ' + (-fade * 36) + 'px';
-  intro.inert = bottom.inert = fade === 1;
-  shade.style.opacity = 1 - fade;
+  if (intro.inert !== (fade === 1)) intro.inert = bottom.inert = fade === 1;
+
   const dolly = range(p, 0, .35);
-  // Match the cowl and stand to the camera shot as the render pulls back.
   const match = smoothstep(dolly);
-  heroArt.style.transform = `scale(${1 + .08 * match}) rotate(${-1.8 * match}deg)`;
-  const frame = 154 + Math.round(66 * range(p, .44, 1));
-  standFrame(reduced.matches ? null : 106 + Math.round(47 * dolly));
-  filmFrame(p > .24 ? frame : null);
-  // Keep the render opaque underneath so the dissolve never dips to black.
+  heroArt.style.transform = 'scale(' + (1 + .08 * match) + ') rotate(' + (-1.8 * match) + 'deg)';
+  if (p < .46) stand.show(Math.round(47 * dolly));
+  else if (p < .58) stand.warm();
+  if (p > .04 && p < .28) fire.warm();
+  if (p >= .25) fire.show(Math.round(132 * range(p, .44, 1)));
+  // Both the high-resolution poster and the decoded layer share the same transform.
   footage.style.opacity = smoothstep(range(p, .28, .44));
   note.style.opacity = range(p, .42, .48);
-  if (portrait.matches) {
-    const pullBack = smoothstep(range(p, .015, .35));
-    const { introHeight, filmHeight, top, filmTop } = layout;
-    const currentHeight = introHeight + pullBack * (filmHeight - introHeight);
-    const currentTop = top + pullBack * (filmTop - top);
-    heroFrame.style.setProperty('--focus', (85 - pullBack * 10) + '%');
-    heroFrame.style.translate = '';
-    heroFrame.style.height = shade.style.height = currentHeight + 'px';
-    heroFrame.style.top = shade.style.top = currentTop + 'px';
-    note.style.bottom = Math.max(18, filmTop - 42) + 'px';
+  if (layout.portrait) {
+    const pull = smoothstep(range(p, .015, .35));
+    const { introHeight, filmHeight, top, filmTop, width, baseHeight, baseWidth } = layout;
+    const scale = (introHeight + pull * (filmHeight - introHeight)) / baseHeight;
+    const y = (filmTop - top) * pull;
+    const x = (width - baseWidth * scale) * (.85 - pull * .1);
+    heroFrame.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
   } else {
-    // Leave the instrument block clear of the title, then center the firing shot.
-    const pan = range(p, 0, .28);
-    heroFrame.style.translate = layout.offset * (1 - smoothstep(pan)) + 'px 0';
-    heroFrame.style.removeProperty('--focus');
-    note.style.bottom = shade.style.height = shade.style.top = heroFrame.style.height = heroFrame.style.top = '';
+    const pan = 1 - smoothstep(range(p, 0, .28));
+    heroFrame.style.translate = layout.offset * pan + 'px 0';
   }
 }
 
@@ -232,21 +254,19 @@ let view = -1;
 let explodedOpacity = 0;
 let sectionOpacity = 0;
 function alignCallouts() {
-  const frame = assemblyImage.complete && assemblyImage.currentSrc.match(/\/(\d+)\.webp/);
-  const displayed = frame ? Number(frame[1]) : 0;
+  const displayed = engineShown;
   labels.style.opacity = displayed >= 36 && displayed <= 44 ? explodedOpacity : 0;
   sectionLabels.style.opacity = displayed === 105 ? sectionOpacity : 0;
 }
-assemblyImage.addEventListener('load', alignCallouts);
 function updateEngine(p) {
   const frame = p < .28 ? 1 + Math.round(39 * p / .28)
     : p < .70 ? 40 + Math.round(33 * range(p, .425, .70))
     : 73 + Math.round(32 * range(p, .70, .90));
-  engineFrame(frame);
+  engine.show(frame - 1);
   // Give the assembled engine more space on phones, pulling out before separation.
   if (mobile.matches && portrait.matches) {
-    assemblyImage.style.setProperty('--detail', 1 + .37 * (1 - smoothstep(range(p, 0, .215))));
-  } else assemblyImage.style.removeProperty('--detail');
+    engineArt.style.setProperty('--detail', 1 + .37 * (1 - smoothstep(range(p, 0, .215))));
+  } else engineArt.style.removeProperty('--detail');
   explodedOpacity = range(p, .249, .28) * (1 - range(p, .425, .46));
   sectionOpacity = range(p, .90, .925);
   alignCallouts();
@@ -275,39 +295,32 @@ function schedule() {
   ticking = true;
   requestAnimationFrame(update);
 }
-// Only ease the two image sequences. The document always tracks native scrolling.
+// Light damping for wheel steps, with no catch-up delay after large jumps.
 function follow(current, target, dt) {
-  if (current == null || Math.abs(target-current) > .2) return target;
-  const step = target + (current-target) * Math.exp(-dt/58);
-  if (Math.abs(step-target) < .00035) return target;
+  if (current == null || Math.abs(target - current) > .115) return target;
+  const step = target + (current - target) * Math.exp(-dt / 26);
+  if (Math.abs(step - target) < .001) return target;
   schedule();
   return step;
 }
+function lastPassed(tops, line) {
+  let i = tops.length - 1;
+  while (i >= 0 && tops[i] > line) i--;
+  return i;
+}
 function update(time) {
   ticking = false;
-  const elapsed = time - previousTime;
-  const dt = elapsed > 100 ? 16 : Math.max(1, Math.min(64, elapsed));
+  const dt = Math.max(1, Math.min(34, time - previousTime));
   previousTime = time;
-  const height = innerHeight;
   const scroll = scrollY;
-  const total = document.documentElement.scrollHeight - height;
-  const first = opening.getBoundingClientRect();
-  const second = assembly.getBoundingClientRect();
-  pinned = null;
-  if (!reduced.matches) {
-    if (first.top < 0 && first.bottom >= layout.stageHeight) {
-      pinned = {track: opening, fraction: -first.top / (first.height - layout.stageHeight)};
-    } else if (second.top <= 0 && second.bottom >= layout.engineHeight) {
-      pinned = {track: assembly, fraction: -second.top / (second.height - layout.engineHeight)};
-    }
-  }
-  const active = chapters.filter(({section}) => section.getBoundingClientRect().top < height * .48).pop();
-  // Keep the active story aligned with its photo, including on tall tablets.
-  const focusLine = Math.min(height * .56, layout.bar + layout.stageHeight * .05 + photoStack.offsetHeight / 2);
-  const photo = !mobile.matches && !reduced.matches
-    ? Math.max(0, milestones.filter(a => a.getBoundingClientRect().top < focusLine).length - 1) : -1;
+  const height = innerHeight;
+  const { openingTop, openingTravel, engineTop, engineTravel, stageHeight } = layout;
+  const active = chapters[lastPassed(layout.chapters, scroll + height * .48)];
+  const focusLine = Math.min(height * .56, layout.photoMiddle);
+  const photo = !mobile.matches && !layout.reduced
+    ? Math.max(0, lastPassed(layout.photos, scroll + focusLine)) : -1;
   nav.classList.toggle('scrolled', scroll > 32);
-  progress.style.transform = 'scaleX(' + range(scroll, 0, total) + ')';
+  progress.style.transform = 'scaleX(' + range(scroll, 0, layout.total - height) + ')';
   if (activeChapter !== active) {
     activeChapter?.link.removeAttribute('aria-current');
     active?.link.setAttribute('aria-current', 'location');
@@ -320,7 +333,8 @@ function update(time) {
     });
     activePhoto = photo;
   }
-  if (reduced.matches) {
+  pinned = null;
+  if (layout.reduced) {
     const pose = location.hash === '#cutaway' ? 1 : location.hash === '#engine' ? 0 : .35;
     if (openingPose !== 0) updateOpening(0);
     if (enginePose !== pose) updateEngine(pose);
@@ -328,23 +342,27 @@ function update(time) {
     enginePose = pose;
     return;
   }
-  if (first.bottom > -height * .2) {
-    const target = range(-first.top, 0, first.height - layout.stageHeight);
+  const first = scroll - openingTop;
+  if (first <= openingTravel + stageHeight * 1.15) {
+    const target = range(first, 0, openingTravel);
+    if (first > 0 && first <= openingTravel) pinned = {track:opening, fraction:target};
     const next = follow(openingPose, target, dt);
     if (next !== openingPose) updateOpening(next);
     openingPose = next;
-  } else if (openingPose != null) {
-    standFrame(null);
-    filmFrame(null);
+  } else if (openingPose !== null) {
+    stand.sleep();
+    fire.sleep();
     openingPose = null;
   }
-  if (second.top < 1.5 * height && second.bottom > -.5 * height) {
-    const target = range(-second.top, 0, second.height - layout.engineHeight);
+  const second = scroll - engineTop;
+  if (second > -height * 1.8 && second < engineTravel + stageHeight * 1.35) {
+    const target = range(second, 0, engineTravel);
+    if (second >= 0 && second <= engineTravel) pinned = {track:assembly, fraction:target};
     const next = follow(enginePose, target, dt);
     if (next !== enginePose) updateEngine(next);
     enginePose = next;
-  } else if (enginePose != null) {
-    engineFrame(null);
+  } else if (enginePose !== null) {
+    engine.sleep();
     sectionOpacity = explodedOpacity = 0;
     alignCallouts();
     enginePose = null;
@@ -353,18 +371,21 @@ function update(time) {
 function setMotion() {
   document.body.classList.toggle('motion', !reduced.matches);
   if (reduced.matches) {
-    engineFrame(null);
+    stand.sleep();
+    fire.sleep();
+    engine.sleep();
     wave.pause();
   }
   measure();
   update(performance.now());
 }
-addEventListener('scroll', schedule, {passive: true});
+addEventListener('scroll', schedule, {passive:true});
 addEventListener('resize', measure);
-addEventListener('pageshow', schedule);
+addEventListener('pageshow', measure);
 addEventListener('hashchange', schedule);
 document.fonts.ready.then(measure);
-new ResizeObserver(measure).observe(intro);
+const sizes = new ResizeObserver(measure);
+for (const el of [intro, document.body, nav, ...document.querySelectorAll('main > section')]) sizes.observe(el);
 reduced.addEventListener('change', setMotion);
 setMotion();
 
@@ -378,12 +399,13 @@ for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
 get('.scroll-hint').addEventListener('click', event => {
   if (reduced.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  const distance = opening.offsetHeight - layout.stageHeight;
+  const distance = layout.openingTravel;
+  fire.warm();
   const from = scrollY;
   const delta = opening.offsetTop + distance * .64 - from;
   const start = performance.now();
   function advance(now) {
-    const t = range(now - start, 0, 2100);
+    const t = range(now - start, 0, 1450);
     window.scrollTo({top: from + delta * smoothstep(t), behavior:'instant'});
     if (t < 1) ignitionAnimation = requestAnimationFrame(advance);
   }
@@ -463,12 +485,12 @@ dialog.addEventListener('click', event => {
 const slider = get('.wave-buttons input');
 const counter = get('.wave-buttons output');
 let waveTick;
+const frameCallbacks = typeof wave.requestVideoFrameCallback === 'function';
 let manualPause = false;
 let waveVisible = false;
 let waveSource;
 let requestedFrame = null;
 let shownFrame = -1;
-const fps = 30;
 // This short clip needs random access even on static hosts without byte ranges.
 // Load it once when approaching the results, leaving the opening film bandwidth.
 function loadWave() {
@@ -495,10 +517,15 @@ function showTime(index = Math.floor(wave.currentTime * fps + .0001)) {
 function waveState() {
   toggle.setAttribute('aria-label', wave.paused ? 'Play' : 'Pause');
   toggle.querySelector('use').setAttribute('href', wave.paused ? '#play' : '#pause');
-  cancelAnimationFrame(waveTick);
-  function updateTime() {
-    if (requestedFrame === null) showTime();
-    if (!wave.paused) waveTick = requestAnimationFrame(updateTime);
+  if (waveTick != null) {
+    if (frameCallbacks) wave.cancelVideoFrameCallback(waveTick);
+    else cancelAnimationFrame(waveTick);
+    waveTick = null;
+  }
+  function updateTime(now, frame) {
+    if (requestedFrame === null) showTime(frame && Math.round(frame.mediaTime * fps));
+    if (!wave.paused) waveTick = frameCallbacks
+      ? wave.requestVideoFrameCallback(updateTime) : requestAnimationFrame(updateTime);
   }
   updateTime();
 }
@@ -523,7 +550,7 @@ function setCount() {
 }
 function playWave(manual = false) {
   loadWave().then(() => {
-    if (!manualPause && (manual || (waveVisible && !reduced.matches && !navigator.connection?.saveData))) {
+    if (!manualPause && (manual || (waveVisible && !reduced.matches && !saveData))) {
       wave.play().catch(waveState);
     }
   });
@@ -542,11 +569,11 @@ get('#previous').addEventListener('click', () => seekFrame(+slider.value - 1));
 get('#next').addEventListener('click', () => seekFrame(+slider.value + 1));
 new IntersectionObserver(([entry], observer) => {
   if (!entry.isIntersecting) return;
-  if (!reduced.matches && !navigator.connection?.saveData) loadWave();
+  if (!reduced.matches && !saveData) loadWave();
   observer.disconnect();
 }, {rootMargin:'500px'}).observe(wave);
 new IntersectionObserver(([entry]) => {
   waveVisible = entry.intersectionRatio >= .4;
   if (!waveVisible) wave.pause();
-  else if (!reduced.matches && !manualPause && !navigator.connection?.saveData) playWave();
+  else if (!reduced.matches && !manualPause && !saveData) playWave();
 }, {threshold: .4}).observe(wave);

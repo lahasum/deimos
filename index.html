@@ -7,10 +7,11 @@
   <meta name="description" content="Follow Purdue's student-built rotating detonation rocket engine from the machine shop to hot-fire. Watch four camera views and step through the detonation wave.">
   <title>DEIMOS · PURPL RDE Team</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="assets/hero.webp?v=4">
+  <link rel="preload" as="image" href="assets/hero.webp?v=4" media="(width > 800px)">
+  <link rel="preload" as="image" href="assets/hero-small.webp" media="(max-width:800px)">
   <link rel="preload" as="font" type="font/ttf" href="assets/RobotoMono.ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="motion.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="motion.js?v=9" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -35,8 +36,13 @@
     <section class="track opening" id="home" aria-label="DEIMOS">
       <div class="stage">
         <div class="hero-frame">
-          <img class="hero-art" alt="DEIMOS on Biggie-K, with the ITP block on the horizontal tube and the CTAP transducer behind it" src="assets/hero.webp?v=4" fetchpriority="high">
-          <img class="footage" alt="" src="assets/sequence/154.webp?v=3" fetchpriority="low">
+          <div class="hero-art shot">
+            <picture>
+              <source media="(max-width:800px)" srcset="assets/hero-small.webp">
+              <img alt="DEIMOS on Biggie-K, with the ITP block on the horizontal tube and the CTAP transducer behind it" src="assets/hero.webp?v=4" fetchpriority="high">
+            </picture>
+          </div>
+          <div class="footage shot"><img alt="" src="assets/sequence/154.webp?v=3" fetchpriority="low"></div>
         </div>
         <div class="shade"></div>
         <div class="intro">
@@ -77,7 +83,7 @@
         </button>
         <div class="cameras" aria-label="Camera views" role="group">
           <button data-film="front" aria-pressed="true"><img alt="" src="assets/burst.webp"><span>Front view</span><small>00:07</small></button>
-          <button data-film="ring" aria-pressed="false"><img alt="" src="assets/ring.webp"><span>Nozzle close-up</span><small>00:07</small></button>
+          <button data-film="ring" aria-pressed="false"><img alt="" src="assets/ring.webp" loading="lazy"><span>Nozzle close-up</span><small>00:07</small></button>
           <button data-film="dusk" aria-pressed="false"><img alt="" src="assets/dusk.webp" loading="lazy"><span>At dusk</span><small>00:06</small></button>
           <button data-film="night" aria-pressed="false"><img alt="" src="assets/night.webp" loading="lazy"><span>After dark</span><small>00:07</small></button>
         </div>
@@ -94,22 +100,22 @@
           <article>
             <p class="date">Aug – Oct 2025</p><h3>The first concept</h3>
             <p>Our goal was to keep a detonation wave circling a ring-shaped chamber. By October, we had the first DEIMOS design ready for review.</p>
-            <figure><img src="assets/studio.webp" width="1700" height="1133" alt="The assembled DEIMOS engine with its copper cowl and central aerospike" loading="lazy"><figcaption>The assembled engine <time datetime="2026-10-20">20 Oct 2026</time></figcaption></figure>
+            <figure><img src="assets/studio.webp" srcset="assets/studio-small.webp 960w, assets/studio.webp 1700w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1700" height="1133" alt="The assembled DEIMOS engine with its copper cowl and central aerospike" loading="lazy"><figcaption>The assembled engine <time datetime="2026-10-20">20 Oct 2026</time></figcaption></figure>
           </article>
           <article>
             <p class="date">Mar – Apr 2026</p><h3>Design reviews</h3>
             <p>We took DEIMOS through preliminary and critical design reviews and presented our injector research at the AIAA Region III Student Conference.</p>
-            <figure><img src="assets/aiaa-team.webp" width="1920" height="1280" alt="Purdue students posing together with an AIAA certificate" loading="lazy"><figcaption>AIAA Region III Student Conference <time datetime="2026-04-11">11 Apr 2026</time></figcaption></figure>
+            <figure><img src="assets/aiaa-team.webp" srcset="assets/aiaa-small.webp 960w, assets/aiaa-team.webp 1920w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1920" height="1280" alt="Purdue students posing together with an AIAA certificate" loading="lazy"><figcaption>AIAA Region III Student Conference <time datetime="2026-04-11">11 Apr 2026</time></figcaption></figure>
           </article>
           <article>
             <p class="date">Sep – Oct 2026</p><h3>In the machine shop</h3>
             <p>At Purdue’s Bechtel Innovation and Design Center, we machined the injector and manifold from stainless steel and turned the aerospike from copper.</p>
-            <figure><img class="cowl-photo" src="assets/cowl-machining.webp" width="1700" height="2125" alt="The copper cowl clamped in a machining fixture, with the tool marks visible on its face" loading="lazy"><figcaption>Machining the copper cowl <time datetime="2026-09-28">28 Sep 2026</time></figcaption></figure>
+            <figure><img class="cowl-photo" src="assets/cowl-machining.webp" srcset="assets/cowl-small.webp 960w, assets/cowl-machining.webp 1700w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1700" height="2125" alt="The copper cowl clamped in a machining fixture, with the tool marks visible on its face" loading="lazy"><figcaption>Machining the copper cowl <time datetime="2026-09-28">28 Sep 2026</time></figcaption></figure>
           </article>
           <article>
             <p class="date">Oct – Nov 2026</p><h3>Out in the field</h3>
             <p>We mounted the engine horizontally on Biggie-K, PURPL’s test stand. We aimed a high-speed camera straight into the chamber to see which way the waves traveled.</p>
-            <figure><img class="stand-photo" src="assets/stand-hotfire.webp" width="1920" height="1080" alt="DEIMOS firing on Biggie-K at dusk, with a blue and pink plume extending to the left" loading="lazy"><figcaption>Hot-fire on Biggie-K <time datetime="2026-11">Nov 2026</time></figcaption></figure>
+            <figure><img class="stand-photo" src="assets/stand-hotfire.webp" srcset="assets/hotfire-small.webp 960w, assets/stand-hotfire.webp 1920w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1920" height="1080" alt="DEIMOS firing on Biggie-K at dusk, with a blue and pink plume extending to the left" loading="lazy"><figcaption>Hot-fire on Biggie-K <time datetime="2026-11">Nov 2026</time></figcaption></figure>
           </article>
         </div>
       </div>
@@ -123,7 +129,7 @@
           <div class="views" aria-label="Select a view" role="group"><a href="#engine">Assembled</a><a href="#exploded">Exploded</a><a href="#cutaway">Cross section</a></div>
         </div>
         <div class="exploder">
-          <img src="assets/sequence/40.webp?v=3" width="1536" height="864" loading="lazy" alt="DEIMOS assembly showing the manifold, injector, copper cowl and aerospike">
+          <div class="engine-art shot"><img src="assets/sequence/40.webp?v=3" width="1536" height="864" loading="lazy" alt="DEIMOS assembly showing the manifold, injector, copper cowl and aerospike"></div>
           <div class="labels"><span>Manifold</span><span>Injector</span><span>Copper cowl</span><span>Aerospike</span></div>
           <div class="section-labels" aria-hidden="true">
             <svg viewBox="0 0 1248 702" fill="none" stroke="currentColor">
@@ -162,12 +168,12 @@
         <p>We could still see machining marks on the chamber walls, but the tip of the copper aerospike had rounded off. We’re working on active cooling to extend firing time.</p>
       </div>
       <div class="comparison">
-        <figure><img src="assets/lamp.webp" width="1700" height="1133" loading="lazy" alt="Sharp copper aerospike on the bench"><figcaption>Before firing <time>20 Oct 2026</time></figcaption></figure>
-        <figure><img src="assets/wear.webp" width="1700" height="1133" loading="lazy" alt="Heat-discolored aerospike with a rounded tip"><figcaption>After firing <time>02 Nov 2026</time></figcaption></figure>
+        <figure><img src="assets/lamp.webp" srcset="assets/lamp-small.webp 960w, assets/lamp.webp 1700w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1700" height="1133" loading="lazy" alt="Sharp copper aerospike on the bench"><figcaption>Before firing <time>20 Oct 2026</time></figcaption></figure>
+        <figure><img src="assets/wear.webp" srcset="assets/wear-small.webp 960w, assets/wear.webp 1700w" sizes="(max-width:800px) 88vw, min(46vw, 830px)" decoding="async" width="1700" height="1133" loading="lazy" alt="Heat-discolored aerospike with a rounded tip"><figcaption>After firing <time>02 Nov 2026</time></figcaption></figure>
       </div>
     </section>
     <section class="team" id="team">
-      <img src="assets/team-night.png" width="1448" height="1086" alt="The PURPL RDE team gathered around the DEIMOS test stand at night" loading="lazy">
+      <img src="assets/team-night.webp" width="1448" height="1086" alt="The PURPL RDE team gathered around the DEIMOS test stand at night" loading="lazy">
       <div><p class="eyebrow">Purdue University</p><h2>The RDE team</h2>
         <p>We’re the students who designed, machined and fired DEIMOS at the Purdue Undergraduate Rocket Propulsion Laboratory.</p>
         <a class="link" href="https://purpl.space/">Meet PURPL <svg><use href="#out"/></svg></a>
