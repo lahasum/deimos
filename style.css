@@ -72,9 +72,9 @@ nav a[aria-current],nav a:hover,.views a[aria-current],.views a:hover {color:whi
 .progress {height:1px;position:absolute;inset:auto 0 -1px;transform-origin:left;transform:scaleX(0);background:var(--violet)}
 /* Opening film */
 .track {position:relative;overflow-anchor:none}
-.motion .opening {height:288svh}
+.motion .opening {height:312svh}
 .stage {height:100svh;position:sticky;top:0;overflow:hidden;isolation:isolate;background:#000}
-.hero-frame,.hero-frame .shot,.shot img,.shot video,.shade {position:absolute;inset:0;width:100%;height:100%}
+.hero-frame,.hero-frame .shot,.shot img,.shot video,.footage,.shade {position:absolute;inset:0;width:100%;height:100%}
 .shot {position:relative;overflow:hidden}
 .shot video {opacity:0;pointer-events:none}
 .shot.ready video {opacity:1}
@@ -82,8 +82,8 @@ nav a[aria-current],nav a:hover,.views a[aria-current],.views a:hover {color:whi
 .hero-frame {z-index:-2;--focus:72%;transform-origin:0 0}
 @media (orientation:landscape) {.hero-frame {translate:8.6% 0}}
 .hero-frame :is(img,video) {object-position:var(--focus) 50%}
-.hero-art {transform-origin:79% 47%}
-.footage {opacity:0}
+.footage {opacity:0;pointer-events:none}
+.hero-art.ready + .footage {visibility:hidden}
 .shade {
   z-index:-1;
   background:linear-gradient(90deg,#050506 0%,#050506 14%,#050506e0 32%,transparent 56%),
@@ -108,7 +108,8 @@ nav a[aria-current],nav a:hover,.views a[aria-current],.views a:hover {color:whi
 .scroll-hint svg {transform:rotate(90deg);width:19px;height:19px;transition:translate .3s var(--ease)}
 .scroll-hint:hover svg {translate:0 4px}
 .scrub-note {pointer-events:none;opacity:0;color:#fff;text-shadow:0 1px 8px #000}
-.clip-time {font-variant-numeric:tabular-nums}
+.clip-time {font-variant-numeric:tabular-nums;width:15ch;text-align:right;white-space:nowrap;contain:layout paint}
+.hero-frame:has(.hero-art:not(.ready)) ~ .scrub-note .clip-time {visibility:hidden}
 @media (orientation:landscape) and (max-aspect-ratio:100/62) {
   .hero-frame {height:62vw;margin-block:auto;mask-image:linear-gradient(0deg,transparent,black 12%,black 88%,transparent)}
 }

@@ -61,7 +61,7 @@ function shot(layer, file, start, frames, onDisplay) {
   layer.append(video);
 
   // Match the High profile and level encoded in each clip's AVC header.
-  const level = file.endsWith('-768') ? '1E' : file.endsWith('-1344') ? '20' : '1F';
+  const level = file.endsWith('-768') ? '1E' : '1F';
   let url = location.protocol === 'file:' ? source : null;
   let fetching = false, failed = !video.canPlayType('video/mp4; codecs="avc1.6400' + level + '"');
   let target = null, seeking = null, shown = null, release;
@@ -98,9 +98,8 @@ function shot(layer, file, start, frames, onDisplay) {
   function poster() {
     layer.classList.remove('ready');
     if (layer === heroArt) return;
-    // The three landmark views stay usable even without a video decoder.
-    const key = layer === engineArt ? (target >= 90 ? 105 : target >= 58 ? 73 : target >= 21 ? 40 : 1)
-      : target >= 106 ? 220 : target >= 10 ? 178 : 154;
+    // The landmark engine views stay usable even without a video decoder.
+    const key = target >= 90 ? 105 : target >= 58 ? 73 : target >= 21 ? 40 : 1;
     const src = 'assets/sequence/' + key + '.webp?v=3';
     if (still.getAttribute('src') !== src) still.src = src;
     if (still.complete && still.naturalWidth) display(key);
@@ -165,10 +164,12 @@ function shot(layer, file, start, frames, onDisplay) {
   return {show, warm, sleep};
 }
 
-const stand = shot(heroArt, compact ? 'stand-864' : 'stand-1344', 106, 48);
-const fire = shot(footage, compact ? 'fire-768' : 'fire-1152', 0, 133, frame => {
-  const index = frame >= 154 ? (frame - 154) * 2 : frame;
-  clipTime.textContent = 'Clip  ' + (index / fps + .9).toFixed(2) + ' s';
+// One continuous orbit and dissolve. Opening frame 82 is C0064 frame 412,
+// the first flash. The full-length recording is only fetched on play.
+const lastOpeningFrame = 152;
+const orbitEnd = 72 / lastOpeningFrame;
+const openingFilm = shot(heroArt, compact ? 'opening-768' : 'opening-1152', 0, lastOpeningFrame + 1, frame => {
+  if (frame >= 77) clipTime.textContent = 'Clip  ' + ((frame + 330) / 29.97).toFixed(2) + ' s';
 });
 let engineShown;
 const engine = shot(engineArt, compact ? 'engine-768' : 'engine-1152', 1, 105, frame => {
@@ -226,25 +227,20 @@ function updateOpening(p) {
   intro.style.translate = '0 ' + (-fade * 36) + 'px';
   if (intro.inert !== (fade === 1)) intro.inert = bottom.inert = fade === 1;
 
-  const dolly = range(p, 0, .35);
-  const match = smoothstep(dolly);
-  heroArt.style.transform = 'scale(' + (1 + .08 * match) + ') rotate(' + (-1.8 * match) + 'deg)';
-  if (p < .46) stand.show(Math.round(47 * dolly));
-  else if (p < .58) stand.warm();
-  if (p > .04 && p < .28) fire.warm();
-  if (p >= .25) fire.show(Math.round(132 * range(p, .44, 1)));
-  // Both the high-resolution poster and the decoded layer share the same transform.
-  footage.style.opacity = smoothstep(range(p, .28, .44));
-  note.style.opacity = range(p, .42, .48);
+  openingFilm.show(Math.round(lastOpeningFrame * p));
+  // Still-image dissolve for data saver, slow starts and unsupported video.
+  footage.style.opacity = smoothstep(range(p, .33, .54));
+  note.style.opacity = range(p, .51, .55);
   if (layout.portrait) {
-    const pull = smoothstep(range(p, .015, .35));
+    const pull = smoothstep(range(p, 0, orbitEnd));
     const { introHeight, filmHeight, top, filmTop, width, baseHeight, baseWidth } = layout;
     const scale = (introHeight + pull * (filmHeight - introHeight)) / baseHeight;
     const y = (filmTop - top) * pull;
-    const x = (width - baseWidth * scale) * (.85 - pull * .1);
+    // Track the nozzle from the right of the render to the left of the film.
+    const x = (width - baseWidth * scale) * (.85 - pull * .415);
     heroFrame.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
   } else {
-    const pan = 1 - smoothstep(range(p, 0, .28));
+    const pan = 1 - smoothstep(range(p, 0, orbitEnd));
     heroFrame.style.translate = layout.offset * pan + 'px 0';
   }
 }
@@ -290,6 +286,7 @@ let activeChapter, activePhoto = -1;
 let ticking = false;
 let previousTime = 0;
 let openingPose, enginePose;
+let openingVelocity = 0;
 function schedule() {
   if (ticking) return;
   ticking = true;
@@ -302,6 +299,28 @@ function follow(current, target, dt) {
   if (Math.abs(step - target) < .001) return target;
   schedule();
   return step;
+}
+// A critically damped spring spreads individual wheel notches over several
+// paints. Skip the catch-up entirely for page jumps or restored positions.
+function followOpening(current, target, dt) {
+  const delta = target - current;
+  if (current == null || Math.abs(delta) > .26 || Math.abs(delta) < .0008) {
+    openingVelocity = 0;
+    return target;
+  }
+  if (openingVelocity * delta < 0) openingVelocity = 0;
+  const ms = Math.min(dt, 18);
+  const rate = 1 / 27;
+  const decay = Math.exp(-rate * ms);
+  const drift = (openingVelocity - delta * rate) * ms;
+  openingVelocity = (openingVelocity - drift * rate) * decay;
+  const next = target + (drift - delta) * decay;
+  if ((target - next) * delta <= 0) {
+    openingVelocity = 0;
+    return target;
+  }
+  schedule();
+  return next;
 }
 function lastPassed(tops, line) {
   let i = tops.length - 1;
@@ -346,12 +365,11 @@ function update(time) {
   if (first <= openingTravel + stageHeight * 1.15) {
     const target = range(first, 0, openingTravel);
     if (first > 0 && first <= openingTravel) pinned = {track:opening, fraction:target};
-    const next = follow(openingPose, target, dt);
+    const next = followOpening(openingPose, target, dt);
     if (next !== openingPose) updateOpening(next);
     openingPose = next;
   } else if (openingPose !== null) {
-    stand.sleep();
-    fire.sleep();
+    openingFilm.sleep();
     openingPose = null;
   }
   const second = scroll - engineTop;
@@ -371,8 +389,7 @@ function update(time) {
 function setMotion() {
   document.body.classList.toggle('motion', !reduced.matches);
   if (reduced.matches) {
-    stand.sleep();
-    fire.sleep();
+    openingFilm.sleep();
     engine.sleep();
     wave.pause();
   }
@@ -400,12 +417,12 @@ get('.scroll-hint').addEventListener('click', event => {
   if (reduced.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   const distance = layout.openingTravel;
-  fire.warm();
+  openingFilm.warm();
   const from = scrollY;
-  const delta = opening.offsetTop + distance * .64 - from;
+  const delta = layout.openingTop + distance * 85 / lastOpeningFrame - from;
   const start = performance.now();
   function advance(now) {
-    const t = range(now - start, 0, 1450);
+    const t = range(now - start, 0, 1650);
     window.scrollTo({top: from + delta * smoothstep(t), behavior:'instant'});
     if (t < 1) ignitionAnimation = requestAnimationFrame(advance);
   }
@@ -463,8 +480,9 @@ function playFilm(name) {
   const selected = picks.find(button => button.dataset.film === name);
   get('#film-title').textContent = selected.textContent;
   picks.forEach(button => button.setAttribute('aria-pressed', button === selected));
-  player.poster = 'assets/' + (name === 'front' ? 'burst' : name) + '.webp';
-  player.src = 'assets/' + name + '.mp4';
+  player.poster = 'assets/' + (name === 'front' ? 'c0064' : name) + '.webp';
+  const file = name === 'front' ? (compact || saveData ? 'c0064-small' : 'c0064-hd') : name;
+  player.src = 'assets/' + file + '.mp4';
   if (!dialog.open) dialog.showModal();
   player.play().catch(() => {});
 }
