@@ -47,11 +47,12 @@ const engineArt = get('.engine-art');
 if (!reduced.matches) assemblyImage.src = 'assets/sequence/1.webp?v=3';
 const nav = get('.nav');
 const footage = get('.footage');
+const shutdown = get('.shutdown');
 const fps = 30;
 
 function shot(layer, file, start, frames, onDisplay) {
   const still = layer.querySelector('img');
-  const source = 'assets/motion/' + file + '.mp4';
+  const source = 'assets/motion/' + file + '.mp4' + (layer === heroArt ? '?v=11' : '');
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -166,10 +167,11 @@ function shot(layer, file, start, frames, onDisplay) {
 
 // One continuous orbit and dissolve. Opening frame 82 is C0064 frame 412,
 // the first flash. The full-length recording is only fetched on play.
-const lastOpeningFrame = 152;
+const lastOpeningFrame = 189; // C0064 frame 519, after the plume has cleared
+const filmStart = 77;
 const orbitEnd = 72 / lastOpeningFrame;
 const openingFilm = shot(heroArt, compact ? 'opening-768' : 'opening-1152', 0, lastOpeningFrame + 1, frame => {
-  if (frame >= 77) clipTime.textContent = 'Clip  ' + ((frame + 330) / 29.97).toFixed(2) + ' s';
+  if (frame >= filmStart) clipTime.textContent = 'Clip  ' + ((frame + 330) / 29.97).toFixed(2) + ' s';
 });
 let engineShown;
 const engine = shot(engineArt, compact ? 'engine-768' : 'engine-1152', 1, 105, frame => {
@@ -222,15 +224,20 @@ function measure() {
   schedule();
 }
 function updateOpening(p) {
-  const fade = smoothstep(range(p, .015, .19));
+  const frame = lastOpeningFrame * p;
+  const fade = smoothstep(range(frame, 2, 29));
   intro.style.opacity = bottom.style.opacity = shade.style.opacity = 1 - fade;
   intro.style.translate = '0 ' + (-fade * 36) + 'px';
   if (intro.inert !== (fade === 1)) intro.inert = bottom.inert = fade === 1;
 
-  openingFilm.show(Math.round(lastOpeningFrame * p));
+  openingFilm.show(Math.round(frame));
   // Still-image dissolve for data saver, slow starts and unsupported video.
-  footage.style.opacity = smoothstep(range(p, .33, .54));
-  note.style.opacity = range(p, .51, .55);
+  footage.style.opacity = smoothstep(range(frame, 50, 82));
+  if (frame >= filmStart && !heroArt.classList.contains('ready') && !shutdown.hasAttribute('src')) {
+    shutdown.src = shutdown.dataset.src;
+  }
+  shutdown.style.opacity = smoothstep(range(frame, 152, 165));
+  note.style.opacity = range(frame, filmStart, 84);
   if (layout.portrait) {
     const pull = smoothstep(range(p, 0, orbitEnd));
     const { introHeight, filmHeight, top, filmTop, width, baseHeight, baseWidth } = layout;
@@ -416,15 +423,21 @@ for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
 get('.scroll-hint').addEventListener('click', event => {
   if (reduced.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  const distance = layout.openingTravel;
   openingFilm.warm();
-  const from = scrollY;
-  const delta = layout.openingTop + distance * 85 / lastOpeningFrame - from;
+  const from = lastOpeningFrame * range(scrollY - layout.openingTop, 0, layout.openingTravel);
+  const approach = 1650;
   const start = performance.now();
   function advance(now) {
-    const t = range(now - start, 0, 1650);
-    window.scrollTo({top: from + delta * smoothstep(t), behavior:'instant'});
-    if (t < 1) ignitionAnimation = requestAnimationFrame(advance);
+    if (reduced.matches) return;
+    // Ease into the camera move, then follow the recording at its own pace.
+    const elapsed = now - start;
+    const t = range(elapsed, 0, approach);
+    const frame = elapsed < approach
+      ? from + (filmStart - from) * smoothstep(t) + (t - 1) * t * t * approach * fps / 1000
+      : filmStart + (elapsed - approach) * fps / 1000;
+    const progress = Math.min(1, frame / lastOpeningFrame);
+    window.scrollTo({top:layout.openingTop + layout.openingTravel * progress, behavior:'instant'});
+    if (progress < 1) ignitionAnimation = requestAnimationFrame(advance);
   }
   ignitionAnimation = requestAnimationFrame(advance);
 });
@@ -461,7 +474,7 @@ const posters = cameras.map((button,i) => {
   button.addEventListener('focus', () => preview(button.dataset.film));
   return image;
 });
-let currentFilm = 'front';
+let currentFilm = cameras[0].dataset.film;
 function preview(name) {
   currentFilm = name;
   cameras.forEach((button, i) => {
@@ -476,13 +489,16 @@ function preview(name) {
   });
 }
 function playFilm(name) {
-  preview(name);
+  const openingView = name === 'front';
+  if (!openingView) preview(name);
+  get('.film-picker').hidden = openingView;
   const selected = picks.find(button => button.dataset.film === name);
-  get('#film-title').textContent = selected.textContent;
+  get('#film-title').textContent = openingView ? 'Front view' : selected.textContent;
   picks.forEach(button => button.setAttribute('aria-pressed', button === selected));
-  player.poster = 'assets/' + (name === 'front' ? 'c0064' : name) + '.webp';
-  const file = name === 'front' ? (compact || saveData ? 'c0064-small' : 'c0064-hd') : name;
-  player.src = 'assets/' + file + '.mp4';
+  const file = openingView ? 'c0064' : name;
+  const size = openingView || name === 'plume' ? (compact || saveData ? '-small' : '-hd') : '';
+  player.poster = 'assets/' + file + '.webp';
+  player.src = 'assets/' + file + size + '.mp4';
   if (!dialog.open) dialog.showModal();
   player.play().catch(() => {});
 }

@@ -72,7 +72,8 @@ nav a[aria-current],nav a:hover,.views a[aria-current],.views a:hover {color:whi
 .progress {height:1px;position:absolute;inset:auto 0 -1px;transform-origin:left;transform:scaleX(0);background:var(--violet)}
 /* Opening film */
 .track {position:relative;overflow-anchor:none}
-.motion .opening {height:312svh}
+/* Keep the same scroll distance per frame through flame-out. */
+.motion .opening {height:364svh}
 .stage {height:100svh;position:sticky;top:0;overflow:hidden;isolation:isolate;background:#000}
 .hero-frame,.hero-frame .shot,.shot img,.shot video,.footage,.shade {position:absolute;inset:0;width:100%;height:100%}
 .shot {position:relative;overflow:hidden}
@@ -83,7 +84,7 @@ nav a[aria-current],nav a:hover,.views a[aria-current],.views a:hover {color:whi
 @media (orientation:landscape) {.hero-frame {translate:8.6% 0}}
 .hero-frame :is(img,video) {object-position:var(--focus) 50%}
 .footage {opacity:0;pointer-events:none}
-.hero-art.ready + .footage {visibility:hidden}
+.hero-art.ready ~ .footage {visibility:hidden}
 .shade {
   z-index:-1;
   background:linear-gradient(90deg,#050506 0%,#050506 14%,#050506e0 32%,transparent 56%),
@@ -149,11 +150,21 @@ dialog h3 {font-size:19px;letter-spacing:-.015em}
 dialog form button {display:grid;place-items:center;width:44px;height:44px}
 dialog video {aspect-ratio:16/9;background:#000;max-height:calc(94svh - 145px);object-fit:contain}
 .film-picker {padding:11px 24px;gap:3vw}
+.film-picker[hidden] {display:none}
 .film-picker button {padding:9px 0;font-size:clamp(13px,1vw,18px);color:var(--muted)}
 .film-picker button[aria-pressed=true] {color:var(--violet)}
 /* Photo essay */
 .timeline {background:#101013}
 .history {display:grid;grid-template-columns:52% 1fr;gap:9vw}
+/* Let the last paragraph move up while the photo is still pinned.
+   Use the existing section spacing so the next chapter stays in place. */
+@media (min-width:801px) {
+  .motion .timeline {
+    --hold:clamp(0px,24vw - 30svh,min(15svh,140px,25vw - 200px));
+    padding-bottom:calc(var(--space) - var(--hold))
+  }
+  .motion .milestones {padding-bottom:var(--hold)}
+}
 body:not(.motion) .history {grid-template-columns:1fr}
 body:not(.motion) .milestones {display:grid;grid-template-columns:1fr 1fr;gap:5vw}
 .timeline-photos {display:none}

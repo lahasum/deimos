@@ -10,8 +10,8 @@
   <link rel="preload" as="image" href="assets/hero.webp?v=4" media="(width > 800px)">
   <link rel="preload" as="image" href="assets/hero-small.webp" media="(max-width:800px)">
   <link rel="preload" as="font" type="font/ttf" href="assets/RobotoMono.ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=10">
-  <script src="motion.js?v=10" defer></script>
+  <link rel="stylesheet" href="style.css?v=11">
+  <script src="motion.js?v=11" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -43,6 +43,7 @@
             </picture>
           </div>
           <img class="footage" alt="" src="assets/c0064.webp" decoding="async">
+          <img class="footage shutdown" alt="" data-src="assets/c0064-off.webp" decoding="async">
         </div>
         <div class="shade"></div>
         <div class="intro">
@@ -76,13 +77,13 @@
         <p>We fired DEIMOS on methane and oxygen at Purdue Dairy Farm. Four camera angles show the tests from the nozzle to the full length of the plume.</p>
       </div>
       <div class="reel">
-        <button class="screen" aria-label="Play front view">
-          <img alt="" src="assets/c0064.webp">
+        <button class="screen" aria-label="Play Green plume">
+          <img alt="" src="assets/plume.webp" loading="lazy">
           <span class="play-disc"><svg><use href="#play"/></svg></span>
-          <span class="screen-label">Front view</span>
+          <span class="screen-label">Green plume</span>
         </button>
         <div class="cameras" aria-label="Camera views" role="group">
-          <button data-film="front" aria-pressed="true"><img alt="" src="assets/c0064.webp"><span>Front view</span><small>00:30</small></button>
+          <button data-film="plume" aria-pressed="true"><img alt="" src="assets/plume.webp" loading="lazy"><span>Green plume</span><small>00:12</small></button>
           <button data-film="ring" aria-pressed="false"><img alt="" src="assets/ring.webp" loading="lazy"><span>Nozzle close-up</span><small>00:07</small></button>
           <button data-film="dusk" aria-pressed="false"><img alt="" src="assets/dusk.webp" loading="lazy"><span>At dusk</span><small>00:06</small></button>
           <button data-film="night" aria-pressed="false"><img alt="" src="assets/night.webp" loading="lazy"><span>After dark</span><small>00:07</small></button>
@@ -185,7 +186,7 @@
     <form method="dialog"><h3 id="film-title">Hot-fire</h3><button value="close" aria-label="Close player" autofocus><svg><use href="#cross"/></svg></button></form>
     <video id="player" controls playsinline preload="none"></video>
     <div class="film-picker" aria-label="Select a clip">
-      <button data-film="front">Front view</button><button data-film="ring">Nozzle close-up</button>
+      <button data-film="plume">Green plume</button><button data-film="ring">Nozzle close-up</button>
       <button data-film="dusk">At dusk</button><button data-film="night">After dark</button>
     </div>
   </dialog>
